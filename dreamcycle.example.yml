@@ -1,0 +1,55 @@
+# dreamcycle configuration (copy to dreamcycle.yml and edit)
+
+paths:
+  workspace: "."                       # root to scan/sweep (absolute or relative to CWD)
+  reports_dir: "./.dreamcycle/reports" # audit artifacts + approval queue
+  archive_dir: "./.dreamcycle/archive" # where swept/forgotten files go (mv, never rm)
+
+memory:
+  entry_points: [MEMORY.md, README.md] # reachability roots for memscan
+  index_dirs: []                       # extra dirs whose basenames count as "exists"
+
+# health probe: which scheduled-job state files to watch for staleness
+health:
+  stale_days: 7
+  watch: []                            # e.g. [{path: .state.json, field: last_run, label: My Job}]
+
+# workspace sweep: clutter rules (all mv to archive_dir, never rm)
+sweep:
+  protect_recent_days: 3               # never archive files modified within N days
+  rules:
+    - {cat: screenshots, root: screenshots, recursive: true, match: '.*\.(png|jpg|jpeg|webp)$'}
+    - {cat: cache, root: .cache, recursive: true, match: '.*'}
+
+# reflection: distill this period's notes/commits into memory candidates
+reflect:
+  llm: {kind: anthropic}               # or {kind: command, cmd: [mycli, ...]}
+  days_light: 1
+  days_deep: 7
+
+# co-review gate for semantic-cleanup manifest
+review:
+  reviewers:                           # >=2 independent judges
+    - {kind: anthropic, name: claude-a}
+    - {kind: anthropic, name: claude-b}
+  min_approvals: 2                     # unanimous approve needed to auto-execute
+  auto_exec_actions: [archive_orphan]  # only these deterministic actions may auto-run
+  timeout: 300
+  # group rules for the approval card (first match wins; else "other")
+  groups:
+    - {id: A, title: "Legacy notes", match: '^legacy[_-]', rec: "safe to archive", kind: approve}
+    - {id: C, title: "Content orphans (review each)", match: '.*', rec: "read summary, decide", kind: review}
+
+execute:
+  shadow_default: true                 # true = report only, never mutate; flip when trusted
+  workspace_sweep: false               # deterministic clutter archiving
+  memory_curation: coreview            # false | coreview  (semantic exec is BYO-curator)
+
+notifier: {kind: console}              # console | file | telegram
+
+output:
+  render_images: true                  # render HTML->PNG cards (needs playwright); else text
+
+lock:
+  check_processes: []                  # skip a run if any of these pgrep -f patterns match
+  check_git_index_lock: true

@@ -1,0 +1,9 @@
+[Unit]
+Description=dreamcycle light
+[Service]
+Type=oneshot
+WorkingDirectory={{WORKSPACE}}
+EnvironmentFile=-%h/.config/dreamcycle/env
+ExecStart=/usr/bin/python3 -m dreamcycle.core --config {{WORKSPACE}}/dreamcycle.yml run --mode light
+Nice=10
+IOSchedulingClass=idle
